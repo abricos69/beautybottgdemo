@@ -1,0 +1,23 @@
+[Unit]
+# systemd-юніт для Telegram-бота (aiogram, long polling).
+# Перед використанням заміни USERNAME на свого користувача на VM
+# (за замовчуванням ім'я з SSH, напр. ubuntu або твій логін Google).
+Description=BeautyBOT Telegram bot (aiogram)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=USERNAME
+WorkingDirectory=/home/USERNAME/BeautyBOTdemo
+# .env читається самим ботом (python-dotenv) з WorkingDirectory,
+# тож окремо передавати змінні в systemd не потрібно.
+ExecStart=/home/USERNAME/BeautyBOTdemo/.venv/bin/python bot.py
+Restart=always
+RestartSec=5
+# Лог пишемо в journald (дивитись: journalctl -u beautybot -f)
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

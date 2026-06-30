@@ -4,8 +4,9 @@ from aiogram.filters import Command, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
+from app import db
 from app import keyboards as kb
-from app.config import is_admin
+from app.config import is_admin, DEMO_MODE
 
 router = Router()
 
@@ -15,12 +16,33 @@ GREETING = (
     "Оберіть дію в меню нижче 👇"
 )
 
+DEMO_NOTE = (
+    "\n\n🧪 <b>Демо-режим.</b>\n"
+    "Адмін-панель відкрита — можна змінювати послуги, майстрів і графік. "
+    "Усе працює у вашій особистій пісочниці й не впливає на інших. "
+    "Команда /reset очистить її та поверне початкові дані."
+)
+
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
     await state.clear()
+    text = GREETING + (DEMO_NOTE if DEMO_MODE else "")
     await message.answer(
-        GREETING, reply_markup=kb.main_menu(is_admin(message.from_user.id))
+        text, reply_markup=kb.main_menu(is_admin(message.from_user.id))
+    )
+
+
+@router.message(Command("reset"))
+async def cmd_reset(message: Message, state: FSMContext):
+    if not DEMO_MODE:
+        return
+    await state.clear()
+    await db.reset_demo_session(message.from_user.id)
+    await message.answer(
+        "🧹 Вашу демо-пісочницю очищено — повернуто початкові дані.\n\n"
+        + GREETING,
+        reply_markup=kb.main_menu(is_admin(message.from_user.id)),
     )
 
 

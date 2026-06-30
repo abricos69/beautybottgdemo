@@ -6,7 +6,7 @@ from aiogram.types import CallbackQuery, Message
 
 from app import db
 from app import keyboards as kb
-from app.config import ADMIN_IDS, is_admin
+from app.config import is_admin
 
 router = Router()
 
@@ -25,7 +25,7 @@ async def admin_entry(message: Message, state: FSMContext):
 @router.message(
     Command(commands=["cancel", "start"]),
     ~StateFilter(None),
-    F.from_user.id.in_(set(ADMIN_IDS)),
+    F.from_user.id.func(is_admin),
 )
 async def admin_command_reset(message: Message, state: FSMContext):
     await state.clear()

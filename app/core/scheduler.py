@@ -6,7 +6,7 @@ from aiogram import Bot
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from app import db
-from app.config import TZ
+from app.config import TZ, DEMO_MODE, DEMO_CLEANUP_EVERY_MINUTES
 from app.utils import esc
 from app.core.slots import fmt_datetime_human, now_local
 
@@ -54,13 +54,26 @@ async def _send_reminder(bot: Bot, booking, when_text: str) -> None:
 
 def setup_scheduler(bot: Bot) -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone=TZ)
-    scheduler.add_job(
-        _check_reminders,
-        "interval",
-        minutes=1,
-        args=[bot],
-        id="reminders",
-        max_instances=1,
-        coalesce=True,
-    )
+    if DEMO_MODE:
+        # У демо нагадування не потрібні (пісочниці тимчасові й безконтекстні
+        # для фонового сканування). Замість цього періодично чистимо застарілі
+        # пісочниці, щоб не забивати диск.
+        scheduler.add_job(
+            db.cleanup_demo_sessions,
+            "interval",
+            minutes=DEMO_CLEANUP_EVERY_MINUTES,
+            id="demo_cleanup",
+            max_instances=1,
+            coalesce=True,
+        )
+    else:
+        scheduler.add_job(
+            _check_reminders,
+            "interval",
+            minutes=1,
+            args=[bot],
+            id="reminders",
+            max_instances=1,
+            coalesce=True,
+        )
     return scheduler

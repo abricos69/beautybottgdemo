@@ -18,9 +18,10 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import BotCommand
 
 from app import db
-from app.config import ADMIN_IDS, BOT_TOKEN
+from app.config import ADMIN_IDS, BOT_TOKEN, DEMO_MODE
 from app.core.scheduler import setup_scheduler
 from app.handlers import setup_routers
+from app.middlewares import TenantMiddleware
 
 logging.basicConfig(
     level=logging.INFO,
@@ -30,12 +31,15 @@ logger = logging.getLogger(__name__)
 
 
 async def set_commands(bot: Bot) -> None:
-    await bot.set_my_commands(
-        [
-            BotCommand(command="start", description="Головне меню"),
-            BotCommand(command="help", description="Допомога"),
-        ]
-    )
+    commands = [
+        BotCommand(command="start", description="Головне меню"),
+        BotCommand(command="help", description="Допомога"),
+    ]
+    if DEMO_MODE:
+        commands.append(
+            BotCommand(command="reset", description="Очистити демо-пісочницю")
+        )
+    await bot.set_my_commands(commands)
 
 
 async def main() -> None:
@@ -43,7 +47,9 @@ async def main() -> None:
         raise RuntimeError(
             "BOT_TOKEN не задано. Створіть файл .env (див. .env.example) і впишіть токен."
         )
-    if not ADMIN_IDS:
+    if DEMO_MODE:
+        logger.info("DEMO_MODE увімкнено: адмін-панель відкрита всім, у кожного — своя пісочниця.")
+    elif not ADMIN_IDS:
         logger.warning("ADMIN_IDS порожній — заявки адмінам і адмін-панель працювати не будуть.")
 
     await db.init_db()
@@ -54,6 +60,7 @@ async def main() -> None:
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
     dp = Dispatcher(storage=MemoryStorage())
+    dp.update.outer_middleware(TenantMiddleware())
     setup_routers(dp)
 
     scheduler = setup_scheduler(bot)

@@ -4,6 +4,7 @@ __pycache__/
 .env
 salon.db
 *.db
+demo_sessions/
 salon.db.bak-*
 *.bak
 beautybot.tar.gz

@@ -1,5 +1,12 @@
 """Слой доступу до даних. Реекспорт публічних функцій для зручного `db.xxx`."""
-from .base import get_db, close_db, init_db, SCHEMA
+from .base import (
+    get_db,
+    close_db,
+    init_db,
+    SCHEMA,
+    reset_demo_session,
+    cleanup_demo_sessions,
+)
 from .settings import (
     ensure_setting,
     get_setting,
@@ -47,6 +54,7 @@ from .bookings import (
 
 __all__ = [
     "get_db", "close_db", "init_db", "SCHEMA",
+    "reset_demo_session", "cleanup_demo_sessions",
     "ensure_setting", "get_setting", "set_setting", "is_admin_notify_on",
     "get_masters", "get_master", "add_master", "delete_master",
     "get_master_services", "master_has_service", "link_service", "unlink_service",
